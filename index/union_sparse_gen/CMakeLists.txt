@@ -8,13 +8,17 @@
 # See LICENSE in the root of the software repository for the full text of the License.
 # -----------------------------------------------------------------------------------------------------------
 
-set(SUPPORT_COMPUTE_UNIT "ascend910b" "ascend910_93" "ascend950")
-set(SUPPORT_TILING_DIR "arch22" "arch22" "arch35")
+set(SUPPORT_COMPUTE_UNIT "ascend910b" "ascend910_93" "ascend950" "ascend310p")
+set(SUPPORT_TILING_DIR "arch22" "arch22" "arch35" "arch22")
 add_all_modules_sources(OPTYPE union_sparse_gen ACLNNTYPE aclnn_exclude
     COMPUTE_UNIT ${SUPPORT_COMPUTE_UNIT}
     TILING_DIR ${SUPPORT_TILING_DIR})
 
+set(UNION_SPARSE_GEN_AUTO_SYNC false)
+if(ASCEND_COMPUTE_UNIT STREQUAL "ascend310p")
+    set(UNION_SPARSE_GEN_AUTO_SYNC true)
+endif()
 add_kernel_sources(
     KERNEL_SRC union_sparse_gen.cpp
     COMPUTE_UNITS ${SUPPORT_COMPUTE_UNIT}
-    AUTO_SYNC false)
+    AUTO_SYNC ${UNION_SPARSE_GEN_AUTO_SYNC})

@@ -1,0 +1,96 @@
+{
+  "op_type": "UnionSparseGen",
+  "op_list": [
+    {
+      "bin_filename": "UnionSparseGen_int32",
+      "inputs": [
+        {
+          "name": "sparse_block_idx",
+          "index": 0,
+          "dtype": "int32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [-2]
+        },
+        {
+          "name": "sparse_block_count",
+          "index": 1,
+          "dtype": "int32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [-2]
+        },
+        {
+          "name": "cu_sqlen_q",
+          "index": 2,
+          "dtype": "int64",
+          "format": "ND",
+          "paramType": "optional",
+          "shape": [-2]
+        },
+        {
+          "name": "cu_sqlen_kv",
+          "index": 3,
+          "dtype": "int64",
+          "format": "ND",
+          "paramType": "optional",
+          "shape": [-2]
+        },
+        {
+          "name": "seq_used_q",
+          "index": 4,
+          "dtype": "int32",
+          "format": "ND",
+          "paramType": "optional",
+          "shape": [-2]
+        },
+        {
+          "name": "seq_used_kv",
+          "index": 5,
+          "dtype": "int32",
+          "format": "ND",
+          "paramType": "optional",
+          "shape": [-2]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "union_sparse_idx",
+          "index": 0,
+          "dtype": "int32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [-2]
+        },
+        {
+          "name": "union_sparse_count",
+          "index": 1,
+          "dtype": "int32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [-2]
+        },
+        {
+          "name": "exact_mask",
+          "index": 2,
+          "dtype": "int32",
+          "format": "ND",
+          "paramType": "required",
+          "shape": [-2]
+        }
+      ],
+      "attrs": [
+        {"name": "block_shape", "dtype": "list_int", "value": null},
+        {"name": "union_size", "dtype": "int", "value": null},
+        {"name": "mask_type", "dtype": "int", "value": null},
+        {"name": "totalq_union_num", "dtype": "int", "value": null},
+        {"name": "max_logical_blocks", "dtype": "int", "value": null},
+        {"name": "max_q_seqlen", "dtype": "int", "value": null},
+        {"name": "max_kv_seqlen", "dtype": "int", "value": null},
+        {"name": "layout_sparse_pattern", "dtype": "int", "value": null},
+        {"name": "is_input_idx_sorted", "dtype": "bool", "value": null},
+        {"name": "residual_block_mode", "dtype": "int", "value": null}
+      ]
+    }
+  ]
+}

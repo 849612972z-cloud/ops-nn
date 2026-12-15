@@ -7,7 +7,10 @@
  * INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT, MERCHANTABILITY, OR FITNESS FOR A PARTICULAR PURPOSE.
  * See LICENSE in the root of the software repository for the full text of the License.
  */
-#if defined(__CCE_AICORE__) && __CCE_AICORE__ < 300
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+#include "arch22/union_sparse_gen_tiling_key.h"
+#include "arch20/union_sparse_gen_arch20.h"
+#elif defined(__CCE_AICORE__) && __CCE_AICORE__ < 300
 #include "arch22/union_sparse_gen_tiling_key.h"
 #include "arch22/union_sparse_gen_simd.h"
 #else
@@ -28,8 +31,39 @@ extern "C" __global__ __aicore__ void union_sparse_gen(GM_ADDR sparseBlockIdx, G
     REGISTER_TILING_DEFAULT(UnionSparseGenA5TilingData);
     GET_TILING_DATA_WITH_STRUCT(UnionSparseGenA5TilingData, tilingData, tiling);
 #endif
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ != 200
     KERNEL_TASK_TYPE_DEFAULT(KERNEL_TYPE_AIV_ONLY);
-#if defined(__CCE_AICORE__) && __CCE_AICORE__ < 300
+#endif
+#if defined(__CCE_AICORE__) && __CCE_AICORE__ == 200
+    if (TILING_KEY_IS(UNION_SPARSE_GEN_A2_KEY_ORDERED_GENERAL)) {
+        UnionSparseGenArch20::UnionSparseGen<> op;
+        op.Init(sparseBlockIdx, sparseBlockCount, cuSqlenQ, cuSqlenKv, seqUsedQ, seqUsedKv, unionIdx, unionCount,
+                exactMask, workspace, tilingData);
+        op.Process();
+    } else if (TILING_KEY_IS(UNION_SPARSE_GEN_A2_KEY_ORDERED_BATCH_512)) {
+        UnionSparseGenArch20::UnionSparseGen<UnionSparseGenArch20::kMinGroupWidth,
+                                             UnionSparseGenArch20::kAdaptiveVectorWidth>
+            op;
+        op.Init(sparseBlockIdx, sparseBlockCount, cuSqlenQ, cuSqlenKv, seqUsedQ, seqUsedKv, unionIdx, unionCount,
+                exactMask, workspace, tilingData);
+        op.Process();
+    } else if (TILING_KEY_IS(UNION_SPARSE_GEN_A2_KEY_ORDERED_BATCH_256)) {
+        UnionSparseGenArch20::UnionSparseGen<UnionSparseGenArch20::kMinGroupWidth, 256> op;
+        op.Init(sparseBlockIdx, sparseBlockCount, cuSqlenQ, cuSqlenKv, seqUsedQ, seqUsedKv, unionIdx, unionCount,
+                exactMask, workspace, tilingData);
+        op.Process();
+    } else if (TILING_KEY_IS(UNION_SPARSE_GEN_A2_KEY_MEMBERSHIP_TABLE)) {
+        UnionSparseGenArch20::UnionSparseGen<0, 0, UnionSparseGenArch20::Execution::MembershipTable> op;
+        op.Init(sparseBlockIdx, sparseBlockCount, cuSqlenQ, cuSqlenKv, seqUsedQ, seqUsedKv, unionIdx, unionCount,
+                exactMask, workspace, tilingData);
+        op.Process();
+    } else if (TILING_KEY_IS(UNION_SPARSE_GEN_A2_KEY_MEMBERSHIP_ADAPTIVE)) {
+        UnionSparseGenArch20::UnionSparseGen<0, 0, UnionSparseGenArch20::Execution::MembershipAdaptive> op;
+        op.Init(sparseBlockIdx, sparseBlockCount, cuSqlenQ, cuSqlenKv, seqUsedQ, seqUsedKv, unionIdx, unionCount,
+                exactMask, workspace, tilingData);
+        op.Process();
+    }
+#elif defined(__CCE_AICORE__) && __CCE_AICORE__ < 300
     if (TILING_KEY_IS(UNION_SPARSE_GEN_A2_KEY_ORDERED_GENERAL)) {
         UnionSparseGenArch22::UnionSparseGen<> op;
         op.Init(sparseBlockIdx, sparseBlockCount, cuSqlenQ, cuSqlenKv, seqUsedQ, seqUsedKv, unionIdx, unionCount,
