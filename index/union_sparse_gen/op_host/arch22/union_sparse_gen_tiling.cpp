@@ -33,6 +33,50 @@ constexpr const char* kOpName = "UnionSparseGen";
 
 using UnionSparseGenTilingValidation::ReadTilingSpec;
 using UnionSparseGenTilingValidation::TilingSpec;
+
+bool IsArch20BalancedHostTarget(const platform_ascendc::PlatformAscendC& platform)
+{
+#if defined(ASCEND_COMPUTE_UNIT)
+    constexpr const char kUnit[] = ASCEND_COMPUTE_UNIT;
+    constexpr bool kUnitIs310p = sizeof(kUnit) == 11 && kUnit[0] == 'a' && kUnit[1] == 's' && kUnit[2] == 'c' &&
+                                 kUnit[3] == 'e' && kUnit[4] == 'n' && kUnit[5] == 'd' && kUnit[6] == '3' &&
+                                 kUnit[7] == '1' && kUnit[8] == '0' && kUnit[9] == 'p';
+    if constexpr (kUnitIs310p) {
+        return platform.GetSocVersion() == platform_ascendc::SocVersion::ASCEND310P;
+    } else {
+        (void)platform;
+        return false;
+    }
+#else
+    (void)platform;
+    return false;
+#endif
+}
+
+bool UseArch20BalancedChunks(int64_t totalWork, int64_t usedCore, int64_t capacity)
+{
+    if (usedCore <= 1 || totalWork <= 0 || capacity <= 0 || (capacity % 8) != 0) {
+        return false;
+    }
+    const int64_t fullWindows = totalWork / 8;
+    const int64_t tailGroups = totalWork % 8;
+    int64_t chunkCount = 1;
+    int64_t lastChunkSize = tailGroups;
+    if (fullWindows != 0) {
+        chunkCount = fullWindows;
+        lastChunkSize = 8 + tailGroups;
+    }
+    int64_t oldMaxGroupsPerCore = 0;
+    for (int64_t b = 0; b < usedCore && b < chunkCount; ++b) {
+        int64_t groups = 0;
+        for (int64_t c = b; c < chunkCount; c += usedCore) {
+            groups += (c == chunkCount - 1) ? lastChunkSize : 8;
+        }
+        oldMaxGroupsPerCore = groups > oldMaxGroupsPerCore ? groups : oldMaxGroupsPerCore;
+    }
+    const int64_t balancedMaxGroupsPerCore = (totalWork + usedCore - 1) / usedCore;
+    return balancedMaxGroupsPerCore < oldMaxGroupsPerCore;
+}
 } // namespace
 
 ge::graphStatus InitializeSemantic(gert::TilingContext* context, const TilingSpec& spec, int64_t coreNum,
@@ -240,6 +284,17 @@ static ge::graphStatus TilingUnionSparseGen(gert::TilingContext* context)
     OP_CHECK_NULL_WITH_CONTEXT(context, workspaces);
     // No GM bitset or high-level API scratch is used by the SIMD backend.
     workspaces[0] = 0;
+    const int64_t totalWork = tiling->headCount * tiling->numGroups;
+    const bool arch20Balanced =
+        IsArch20BalancedHostTarget(platform) &&
+        UseArch20BalancedChunks(totalWork, tiling->usedCoreNum, tiling->unionCapacity);
+    if (arch20Balanced) {
+        // SyncAll soft-sync flags (usedCore*32B) + per-group 32B count staging.
+        workspaces[0] = static_cast<size_t>(platform.GetLibApiWorkSpaceSize()) +
+                        static_cast<size_t>(tiling->usedCoreNum) * 32U +
+                        static_cast<size_t>(totalWork) * 32U;
+        (void)context->SetScheduleMode(1U);
+    }
     context->SetBlockDim(static_cast<uint32_t>(tiling->usedCoreNum));
     SelectPlan(context, tiling, buffers);
     return ge::GRAPH_SUCCESS;
