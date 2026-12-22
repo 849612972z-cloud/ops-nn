@@ -1396,11 +1396,17 @@ private:
             const uint32_t compared = AlignedCount(n, kCompareLanes);
             SToV();
             if constexpr (sizeof(TableT) == 1) {
+                if (int64_t(2) * chunk + compared > int64_t(InputRows()) * window_) {
+                    CompactTableScalar(table, start, n, base);
+                    continue;
+                }
                 auto halves = rowData_.ReinterpretCast<half>();
                 auto numeric = rowData_[chunk].ReinterpretCast<float>();
+                auto values = rowData_[2 * chunk].ReinterpretCast<int32_t>();
                 Cast(halves, table[start], RoundMode::CAST_NONE, compared);
                 PipeBarrier<PIPE_V>();
                 Cast(numeric, halves, RoundMode::CAST_NONE, compared);
+                Cast(values, halves, RoundMode::CAST_RINT, compared);
                 PipeBarrier<PIPE_V>();
                 CompareScalar(selected, numeric, 0.0f, CMPMODE::NE, compared);
                 PipeBarrier<PIPE_V>();
@@ -1425,10 +1431,7 @@ private:
                     continue;
                 }
                 SToV();
-                auto memberships = rowData_[chunk].ReinterpretCast<uint32_t>();
-                Cast(memberships.ReinterpretCast<int32_t>(), memberships.ReinterpretCast<float>(), RoundMode::CAST_NONE,
-                     compared);
-                PipeBarrier<PIPE_V>();
+                auto memberships = rowData_[2 * chunk].ReinterpretCast<uint32_t>();
                 Gather(pairIdx_.ReinterpretCast<uint32_t>(), rowData_.ReinterpretCast<uint32_t>(), out_, 0,
                        uint32_t(kept));
                 Gather(pairMask_, memberships, out_, 0, uint32_t(kept));
